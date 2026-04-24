@@ -9,7 +9,7 @@ body {
 }
 
 .layout {
-  max-width: 1200px;
+  max-width: 1500px;
   margin: 0 auto;
   padding: 24px;
 }
@@ -19,6 +19,88 @@ body {
   font-size: 32px;
   font-weight: 800;
   letter-spacing: -0.02em;
+}
+
+.dispatcher-layout {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr) 360px;
+  gap: 14px;
+  align-items: start;
+}
+
+.panel {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  border-radius: 16px;
+  padding: 12px 14px;
+  box-shadow:
+    0 12px 32px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+.panel-map {
+  min-height: 520px;
+}
+
+.panel-title {
+  margin: 0 0 10px;
+}
+
+.sidebar-actions {
+  display: grid;
+  gap: 8px;
+}
+
+.cards-sidebar {
+  grid-template-columns: repeat(2, minmax(120px, 1fr));
+  margin-top: 10px;
+  min-width: 290px;
+}
+
+.critical-counter {
+  margin: 12px 0 8px;
+  font-weight: 600;
+}
+
+.filters-sidebar {
+  flex-direction: column;
+}
+
+.vehicle-panel-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+}
+
+.vehicle-summary {
+  margin: 10px 0 14px;
+  display: grid;
+  gap: 8px;
+}
+
+.vehicle-summary-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.6);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.vehicle-summary-label {
+  color: #475569;
+  font-weight: 600;
+}
+
+.vehicle-summary-value {
+  text-align: right;
+  font-weight: 700;
+  word-break: break-word;
 }
 
 .cards {
@@ -104,9 +186,23 @@ button:hover {
 
 .data-table {
   width: 100%;
+  min-width: 620px;
   border-collapse: collapse;
   margin-top: 10px;
   font-size: 14px;
+}
+
+.scroll-container {
+  overflow: auto;
+  max-width: 100%;
+}
+
+.table-scroll {
+  max-height: 300px;
+}
+
+.cards-scroll {
+  max-height: 190px;
 }
 
 .data-table th,
@@ -120,6 +216,20 @@ button:hover {
   font-weight: 700;
   color: #334155;
   background: rgba(255, 255, 255, 0.45);
+}
+
+.table-row-active {
+  background: rgba(59, 130, 246, 0.12);
+}
+
+.link-button {
+  border: 0;
+  background: transparent;
+  color: #1d4ed8;
+  cursor: pointer;
+  padding: 0;
+  text-decoration: underline;
+  font: inherit;
 }
 
 .vehicle-card-table {
@@ -164,6 +274,10 @@ button:hover {
 @media (max-width: 768px) {
   .layout {
     padding: 12px;
+  }
+
+  .dispatcher-layout {
+    grid-template-columns: 1fr;
   }
 
   .cards {

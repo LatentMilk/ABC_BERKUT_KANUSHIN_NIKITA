@@ -5,9 +5,11 @@ import {
   Polyline,
   Popup,
   TileLayer,
+  useMap,
   useMapEvents,
 } from "react-leaflet";
 import { divIcon, type PathOptions } from "leaflet";
+import { useEffect } from "react";
 
 import type {
   FleetEvent,
@@ -22,6 +24,8 @@ type FleetMapProps = {
   selectedDeviceId: string;
   selectedTrackPoints: GpsTrackPoint[];
   selectedEventPoints: FleetEvent[];
+  focusDeviceId: string;
+  focusSignal: number;
   onSelectVehicle: (deviceId: string) => void;
   onClearSelection: () => void;
 };
@@ -48,6 +52,8 @@ export function FleetMap({
   selectedDeviceId,
   selectedTrackPoints,
   selectedEventPoints,
+  focusDeviceId,
+  focusSignal,
   onSelectVehicle,
   onClearSelection,
 }: FleetMapProps) {
@@ -66,6 +72,31 @@ export function FleetMap({
     return null;
   }
 
+  function FocusSelectedVehicle() {
+    const map = useMap();
+    useEffect(() => {
+      const focusedPosition = positions[focusDeviceId];
+      if (!focusDeviceId || !focusedPosition) {
+        return;
+      }
+      map.flyTo([focusedPosition.lat, focusedPosition.lon], Math.max(map.getZoom(), 14), {
+        duration: 0.4,
+      });
+    }, [focusDeviceId, focusSignal, map]);
+    return null;
+  }
+
+  function ClosePopupWhenSelectionCleared() {
+    const map = useMap();
+    useEffect(() => {
+      if (selectedDeviceId) {
+        return;
+      }
+      map.closePopup();
+    }, [map, selectedDeviceId, focusSignal]);
+    return null;
+  }
+
   return (
     <MapContainer
       center={DEFAULT_CENTER}
@@ -77,6 +108,8 @@ export function FleetMap({
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
       <ClearSelectionOnMapClick />
+      <FocusSelectedVehicle />
+      <ClosePopupWhenSelectionCleared />
       {selectedDeviceId && selectedTrackPoints.length >= 2 ? (
         <Polyline
           key={`track-${selectedDeviceId}`}

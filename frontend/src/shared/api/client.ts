@@ -71,12 +71,25 @@ export async function fetchSnapshot(): Promise<{
   return await response.json();
 }
 
-export async function fetchVehicleCard(deviceId: string): Promise<{
+export async function fetchVehicleCard(
+  deviceId: string,
+  options?: { eventsLimit?: number; trackPointsLimit?: number },
+): Promise<{
   vehicle: Vehicle;
   last_speed_kph: number;
   recent_events: FleetEvent[];
   recent_track_points: GpsTrackPoint[];
 }> {
-  const response = await fetch(`${API_BASE_URL}/vehicles/${deviceId}`);
+  const queryParams = new URLSearchParams();
+  if (options?.eventsLimit) {
+    queryParams.set("events_limit", String(options.eventsLimit));
+  }
+  if (options?.trackPointsLimit) {
+    queryParams.set("track_points_limit", String(options.trackPointsLimit));
+  }
+  const queryString = queryParams.toString();
+  const response = await fetch(
+    `${API_BASE_URL}/vehicles/${deviceId}${queryString ? `?${queryString}` : ""}`,
+  );
   return await response.json();
 }

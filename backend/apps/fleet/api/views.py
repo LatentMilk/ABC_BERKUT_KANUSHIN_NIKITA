@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 from django.utils import timezone
+from django.shortcuts import get_object_or_404
 from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.request import Request
@@ -79,17 +80,27 @@ class VehicleDetailView(APIView):
     """Карточка выбранной машины: водитель, скорость, последние события."""
 
     def get(self, request: Request, device_id: str) -> Response:
-        vehicle = Vehicle.objects.filter(device_id=device_id).first()
-        if vehicle is None:
-            return Response({"detail": "Vehicle not found."}, status=status.HTTP_404_NOT_FOUND)
+        vehicle = get_object_or_404(Vehicle, device_id=device_id)
+        try:
+            events_limit = int(request.query_params.get("events_limit", RECENT_EVENTS_LIMIT))
+        except ValueError:
+            events_limit = RECENT_EVENTS_LIMIT
+        try:
+            track_points_limit = int(
+                request.query_params.get("track_points_limit", TRACK_POINTS_LIMIT)
+            )
+        except ValueError:
+            track_points_limit = TRACK_POINTS_LIMIT
+        events_limit = max(1, min(events_limit, 100))
+        track_points_limit = max(1, min(track_points_limit, 100))
         latest_gps = vehicle.gps_points.order_by("-timestamp").first()
         recent_events = (
             FleetEvent.objects.select_related("vehicle", "incident")
             .filter(vehicle=vehicle)
-            .order_by("-timestamp")[:RECENT_EVENTS_LIMIT]
+            .order_by("-timestamp")[:events_limit]
         )
         recent_track_points_desc = vehicle.gps_points.order_by("-timestamp")[
-            :TRACK_POINTS_LIMIT
+            :track_points_limit
         ]
         recent_track_points = list(reversed(list(recent_track_points_desc)))
         return Response(

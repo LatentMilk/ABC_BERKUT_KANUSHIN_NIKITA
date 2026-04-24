@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { DashboardCards } from "./features/dashboard/DashboardCards";
 import { EventJournal } from "./features/events/EventJournal";
+import { SidebarPanel } from "./features/layout/SidebarPanel";
 import { FleetMap } from "./features/map/FleetMap";
+import { VehiclePanel } from "./features/vehicle/VehiclePanel";
 import {
   fetchDashboard,
   fetchEventsSince,
@@ -103,6 +104,17 @@ export default function App() {
   const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reconnectAttemptsRef = useRef<number>(0);
   const lastMessageTsRef = useRef<number>(Date.now());
+  const [mapFocusTarget, setMapFocusTarget] = useState<string>("");
+  const [mapFocusSignal, setMapFocusSignal] = useState<number>(0);
+
+  const resetAllFilters = useCallback(() => {
+    setSearchTerm("");
+    setSeverityFilter("ALL");
+    setEventTypeFilter("ALL");
+    setVehicleFilter("ALL");
+    setDateFromFilter("");
+    setDateToFilter("");
+  }, []);
 
   const clearSelectedVehicle = useCallback(() => {
     selectedRequestIdRef.current += 1;
@@ -111,6 +123,17 @@ export default function App() {
     setVehicleCard(null);
     setSelectedTrackPoints([]);
     setSelectedEventPoints([]);
+    setMapFocusTarget("");
+    setMapFocusSignal((previousSignal) => previousSignal + 1);
+    resetAllFilters();
+  }, [resetAllFilters]);
+
+  const selectVehicle = useCallback((deviceId: string) => {
+    selectedDeviceIdRef.current = deviceId;
+    setSelectedDeviceId(deviceId);
+    setVehicleFilter(deviceId || "ALL");
+    setMapFocusTarget(deviceId);
+    setMapFocusSignal((previousSignal) => previousSignal + 1);
   }, []);
 
   const appendTrackPoint = useCallback(
@@ -390,7 +413,10 @@ export default function App() {
     }
     selectedRequestIdRef.current += 1;
     const currentRequestId = selectedRequestIdRef.current;
-    void fetchVehicleCard(selectedDeviceId).then((response) => {
+    void fetchVehicleCard(selectedDeviceId, {
+      eventsLimit: EVENT_POINTS_LIMIT,
+      trackPointsLimit: TRACK_POINTS_LIMIT,
+    }).then((response) => {
       if (
         selectedDeviceIdRef.current !== selectedDeviceId ||
         currentRequestId !== selectedRequestIdRef.current
@@ -417,7 +443,8 @@ export default function App() {
   const filteredEvents = useMemo(
     () =>
       events.filter((event) => {
-        const matchesSearch = `${event.vehicle.license_plate} ${event.event_type}`
+        const matchesSearch =
+          `${event.vehicle.license_plate} ${event.vehicle.driver_name} ${event.event_type}`
           .toLowerCase()
           .includes(searchTerm.toLowerCase());
         const matchesSeverity =
@@ -426,6 +453,8 @@ export default function App() {
           eventTypeFilter === "ALL" || event.event_type === eventTypeFilter;
         const matchesVehicle =
           vehicleFilter === "ALL" || event.vehicle.device_id === vehicleFilter;
+        const matchesSelectedVehicle =
+          !selectedDeviceId || event.vehicle.device_id === selectedDeviceId;
         const eventDate = new Date(event.timestamp);
         const fromDate = dateFromFilter ? new Date(dateFromFilter) : null;
         const toDate = dateToFilter ? new Date(dateToFilter) : null;
@@ -436,6 +465,7 @@ export default function App() {
           matchesSeverity &&
           matchesEventType &&
           matchesVehicle &&
+          matchesSelectedVehicle &&
           matchesFromDate &&
           matchesToDate
         );
@@ -446,6 +476,7 @@ export default function App() {
       severityFilter,
       eventTypeFilter,
       vehicleFilter,
+      selectedDeviceId,
       dateFromFilter,
       dateToFilter,
     ],
@@ -464,145 +495,63 @@ export default function App() {
           <strong>Ошибка:</strong> {loadError}
         </div>
       ) : null}
-      <DashboardCards metrics={dashboard} />
-      <p>Критических событий в текущем потоке: {criticalCount}</p>
-      <button className="primary-button" onClick={() => exportEventsCsv(events)}>
-        Экспорт CSV
-      </button>
-      <div className="filters">
-        <input
-          placeholder="Поиск по номеру или типу события"
-          value={searchTerm}
-          onChange={(event) => setSearchTerm(event.target.value)}
+      <div className="dispatcher-layout">
+        <SidebarPanel
+          searchTerm={searchTerm}
+          onSearchTermChange={setSearchTerm}
+          severityFilter={severityFilter}
+          onSeverityFilterChange={setSeverityFilter}
+          eventTypeFilter={eventTypeFilter}
+          onEventTypeFilterChange={setEventTypeFilter}
+          vehicleFilter={vehicleFilter}
+          onVehicleFilterChange={setVehicleFilter}
+          dateFromFilter={dateFromFilter}
+          onDateFromFilterChange={setDateFromFilter}
+          dateToFilter={dateToFilter}
+          onDateToFilterChange={setDateToFilter}
+          onResetFilters={resetAllFilters}
+          onExportCsv={() => exportEventsCsv(filteredEvents)}
+          metrics={dashboard}
+          criticalCount={criticalCount}
+          eventTypeOptions={EVENT_TYPE_OPTIONS}
+          eventTypeLabels={EVENT_TYPE_LABELS}
+          severityLabels={SEVERITY_LABELS}
+          vehicleOptions={vehicles.map((vehicle) => ({
+            deviceId: vehicle.device_id,
+            label: `${vehicle.license_plate} / ${vehicle.driver_name}`,
+          }))}
         />
-        <select
-          value={severityFilter}
-          onChange={(event) => setSeverityFilter(event.target.value)}
-        >
-          <option value="ALL">Все уровни</option>
-          <option value="LOW">{SEVERITY_LABELS.LOW}</option>
-          <option value="MEDIUM">{SEVERITY_LABELS.MEDIUM}</option>
-          <option value="CRITICAL">{SEVERITY_LABELS.CRITICAL}</option>
-        </select>
-        <select
-          value={eventTypeFilter}
-          onChange={(event) => setEventTypeFilter(event.target.value)}
-        >
-          {EVENT_TYPE_OPTIONS.map((eventType) => (
-            <option key={eventType} value={eventType}>
-              {eventType === "ALL"
-                ? "Все типы событий"
-                : (EVENT_TYPE_LABELS[eventType] ?? eventType)}
-            </option>
-          ))}
-        </select>
-        <select
-          value={vehicleFilter}
-          onChange={(event) => setVehicleFilter(event.target.value)}
-        >
-          <option value="ALL">Все машины</option>
-          {vehicles.map((vehicle) => (
-            <option key={vehicle.device_id} value={vehicle.device_id}>
-              {vehicle.license_plate}
-            </option>
-          ))}
-        </select>
-        <input
-          type="datetime-local"
-          value={dateFromFilter}
-          onChange={(event) => setDateFromFilter(event.target.value)}
+        <section className="panel panel-map">
+          {Object.keys(vehiclePositions).length === 0 ? (
+            <div className="journal">
+              <p>Ожидание первых GPS-данных... Карта обновится автоматически.</p>
+            </div>
+          ) : null}
+          <FleetMap
+            vehicles={vehicles}
+            positions={vehiclePositions}
+            selectedDeviceId={selectedDeviceId}
+            selectedTrackPoints={selectedTrackPoints}
+            selectedEventPoints={selectedEventPointsOnTrack}
+            focusDeviceId={mapFocusTarget || selectedDeviceId}
+            focusSignal={mapFocusSignal}
+            onSelectVehicle={selectVehicle}
+            onClearSelection={clearSelectedVehicle}
+          />
+          <EventJournal
+            events={filteredEvents}
+            selectedDeviceId={selectedDeviceId}
+            onSelectVehicle={selectVehicle}
+          />
+        </section>
+        <VehiclePanel
+          vehicleCard={vehicleCard}
+          onClearSelection={clearSelectedVehicle}
+          eventTypeLabels={EVENT_TYPE_LABELS}
+          severityLabels={SEVERITY_LABELS}
+          onSelectVehicleFromEvent={selectVehicle}
         />
-        <input
-          type="datetime-local"
-          value={dateToFilter}
-          onChange={(event) => setDateToFilter(event.target.value)}
-        />
-        <select
-          value={selectedDeviceId}
-          onChange={(event) => setSelectedDeviceId(event.target.value)}
-        >
-          <option value="">Выбрать машину для карточки</option>
-          {vehicles.map((vehicle) => (
-            <option key={vehicle.device_id} value={vehicle.device_id}>
-              {vehicle.license_plate} / {vehicle.driver_name}
-            </option>
-          ))}
-        </select>
-        <button
-          onClick={() => {
-            setSearchTerm("");
-            setSeverityFilter("ALL");
-            setEventTypeFilter("ALL");
-            setVehicleFilter("ALL");
-            setDateFromFilter("");
-            setDateToFilter("");
-          }}
-        >
-          Сбросить фильтры
-        </button>
       </div>
-      {Object.keys(vehiclePositions).length === 0 ? (
-        <div className="journal">
-          <p>Ожидание первых GPS-данных... Карта обновится автоматически.</p>
-        </div>
-      ) : null}
-      <FleetMap
-        vehicles={vehicles}
-        positions={vehiclePositions}
-        selectedDeviceId={selectedDeviceId}
-        selectedTrackPoints={selectedTrackPoints}
-        selectedEventPoints={selectedEventPointsOnTrack}
-        onSelectVehicle={setSelectedDeviceId}
-        onClearSelection={clearSelectedVehicle}
-      />
-      {vehicleCard ? (
-        <div className="journal">
-          <h3>Карточка машины: {vehicleCard.vehicle.license_plate}</h3>
-          <button className="secondary-button" onClick={clearSelectedVehicle}>
-            × Закрыть
-          </button>
-          <table className="data-table vehicle-card-table">
-            <tbody>
-              <tr>
-                <th>Водитель</th>
-                <td>{vehicleCard.vehicle.driver_name}</td>
-              </tr>
-              <tr>
-                <th>Последняя скорость</th>
-                <td>{vehicleCard.last_speed_kph.toFixed(1)} км/ч</td>
-              </tr>
-            </tbody>
-          </table>
-          <h4>Последние события</h4>
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Событие</th>
-                <th>Уровень</th>
-                <th>Время</th>
-                <th>Координаты</th>
-              </tr>
-            </thead>
-            <tbody>
-              {vehicleCard.recent_events.map((eventItem) => (
-                <tr key={eventItem.id}>
-                  <td>{EVENT_TYPE_LABELS[eventItem.event_type] ?? eventItem.event_type}</td>
-                  <td>{SEVERITY_LABELS[eventItem.severity] ?? eventItem.severity}</td>
-                  <td>{new Date(eventItem.timestamp).toLocaleString()}</td>
-                  <td>
-                    {eventItem.lat.toFixed(5)}, {eventItem.lon.toFixed(5)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <div className="journal">
-          <p>Кликни по машине на карте или выбери ее в фильтре.</p>
-        </div>
-      )}
-      <EventJournal events={filteredEvents} />
     </main>
   );
 }
