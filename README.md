@@ -1,1 +1,3 @@
-# ABC_BERKUT_KANUSHIN_NIKITA
+# Real-time Fleet Monitoring
+
+Тестовое задание: мониторинг автопарка в реальном времени.
