@@ -18,6 +18,9 @@ from apps.fleet.models import FleetEvent, Vehicle
 from apps.fleet.services.ingest import ingest_event, ingest_gps
 from apps.fleet.tasks import simulate_fleet_tick
 
+TRACK_POINTS_LIMIT = 30
+RECENT_EVENTS_LIMIT = 30
+
 
 class IngestGpsView(APIView):
     """Принимает GPS точку от симулятора или внешнего источника."""
@@ -83,9 +86,11 @@ class VehicleDetailView(APIView):
         recent_events = (
             FleetEvent.objects.select_related("vehicle", "incident")
             .filter(vehicle=vehicle)
-            .order_by("-timestamp")[:5]
+            .order_by("-timestamp")[:RECENT_EVENTS_LIMIT]
         )
-        recent_track_points_desc = vehicle.gps_points.order_by("-timestamp")[:15]
+        recent_track_points_desc = vehicle.gps_points.order_by("-timestamp")[
+            :TRACK_POINTS_LIMIT
+        ]
         recent_track_points = list(reversed(list(recent_track_points_desc)))
         return Response(
             {

@@ -34,6 +34,8 @@ const SEVERITY_LABELS: Record<string, string> = {
   CRITICAL: "Критический",
 };
 const TRACK_COORDINATE_EPSILON = 0.000001;
+const TRACK_POINTS_LIMIT = 30;
+const EVENT_POINTS_LIMIT = 30;
 
 function isEventOnVisibleTrackPoint(
   eventItem: FleetEvent,
@@ -147,7 +149,7 @@ export default function App() {
             heading: point.heading,
           },
         ];
-        return nextTrackPoints.slice(-15);
+        return nextTrackPoints.slice(-TRACK_POINTS_LIMIT);
       });
     },
     [],
@@ -242,7 +244,7 @@ export default function App() {
                   for (const eventItem of nextPoints) {
                     uniqueById.set(eventItem.id, eventItem);
                   }
-                  return Array.from(uniqueById.values()).slice(0, 15);
+                  return Array.from(uniqueById.values()).slice(0, EVENT_POINTS_LIMIT);
                 });
               }
               const newestTimestamp = newEvents[0]?.timestamp;
@@ -403,7 +405,7 @@ export default function App() {
       }
       const fallbackEvents = events
         .filter((eventItem) => eventItem.vehicle.device_id === selectedDeviceId)
-        .slice(0, 15);
+        .slice(0, EVENT_POINTS_LIMIT);
       setSelectedEventPoints(fallbackEvents);
     });
   }, [events, selectedDeviceId]);
