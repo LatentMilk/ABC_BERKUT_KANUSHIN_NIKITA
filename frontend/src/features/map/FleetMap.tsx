@@ -8,8 +8,8 @@ import {
   useMap,
   useMapEvents,
 } from "react-leaflet";
-import { divIcon, type PathOptions } from "leaflet";
-import { useEffect } from "react";
+import { Marker as LeafletMarker, divIcon, type PathOptions } from "leaflet";
+import { useEffect, useRef } from "react";
 
 import type {
   FleetEvent,
@@ -62,6 +62,8 @@ export function FleetMap({
     MEDIUM: { color: "#ca8a04", fillColor: "#facc15" },
     CRITICAL: { color: "#dc2626", fillColor: "#ef4444" },
   };
+  const markerRefs = useRef<Record<string, LeafletMarker | null>>({});
+  const lastPanAtRef = useRef<number>(0);
 
   function ClearSelectionOnMapClick() {
     useMapEvents({
@@ -86,6 +88,35 @@ export function FleetMap({
     return null;
   }
 
+  function FollowSelectedVehicle() {
+    const map = useMap();
+    const selectedPosition = selectedDeviceId ? positions[selectedDeviceId] : undefined;
+    useEffect(() => {
+      if (!selectedDeviceId || !selectedPosition) {
+        return;
+      }
+      const now = Date.now();
+      if ((now - lastPanAtRef.current) < 700) {
+        return;
+      }
+      const currentCenter = map.getCenter();
+      const latDelta = selectedPosition.lat - currentCenter.lat;
+      const lonDelta = selectedPosition.lon - currentCenter.lng;
+      const movement = Math.sqrt(latDelta ** 2 + lonDelta ** 2);
+      if (movement < 0.00012) {
+        return;
+      }
+      lastPanAtRef.current = now;
+      map.panTo([selectedPosition.lat, selectedPosition.lon], {
+        animate: true,
+        duration: 0.9,
+        easeLinearity: 0.2,
+        noMoveStart: true,
+      });
+    }, [map, selectedDeviceId, selectedPosition?.timestamp]);
+    return null;
+  }
+
   function ClosePopupWhenSelectionCleared() {
     const map = useMap();
     useEffect(() => {
@@ -94,6 +125,20 @@ export function FleetMap({
       }
       map.closePopup();
     }, [map, selectedDeviceId, focusSignal]);
+    return null;
+  }
+
+  function OpenSelectedVehiclePopup() {
+    useEffect(() => {
+      if (!selectedDeviceId) {
+        return;
+      }
+      const marker = markerRefs.current[selectedDeviceId];
+      if (!marker) {
+        return;
+      }
+      marker.openPopup();
+    }, [selectedDeviceId, focusSignal]);
     return null;
   }
 
@@ -109,7 +154,9 @@ export function FleetMap({
       />
       <ClearSelectionOnMapClick />
       <FocusSelectedVehicle />
+      <FollowSelectedVehicle />
       <ClosePopupWhenSelectionCleared />
+      <OpenSelectedVehiclePopup />
       {selectedDeviceId && selectedTrackPoints.length >= 2 ? (
         <Polyline
           key={`track-${selectedDeviceId}`}
@@ -161,12 +208,15 @@ export function FleetMap({
             key={vehicle.device_id}
             position={[position.lat, position.lon]}
             icon={buildVehicleIcon(isSelected)}
+            ref={(markerInstance) => {
+              markerRefs.current[vehicle.device_id] = markerInstance;
+            }}
             eventHandlers={{
               click: () => onSelectVehicle(vehicle.device_id),
               popupclose: () => onClearSelection(),
             }}
           >
-            <Popup>
+            <Popup autoPan={false}>
               <div>
                 <div>{vehicle.license_plate}</div>
                 <div>{vehicle.driver_name}</div>

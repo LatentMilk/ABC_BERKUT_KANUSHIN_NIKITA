@@ -37,6 +37,7 @@ const SEVERITY_LABELS: Record<string, string> = {
 const TRACK_COORDINATE_EPSILON = 0.000001;
 const TRACK_POINTS_LIMIT = 30;
 const EVENT_POINTS_LIMIT = 30;
+const POSITION_SMOOTHING_ALPHA = 0.35;
 
 function isEventOnVisibleTrackPoint(
   eventItem: FleetEvent,
@@ -51,6 +52,24 @@ function isEventOnVisibleTrackPoint(
     }
   }
   return false;
+}
+
+function smoothVehiclePosition(
+  previousPosition: VehiclePosition | undefined,
+  nextPosition: VehiclePosition,
+): VehiclePosition {
+  if (!previousPosition) {
+    return nextPosition;
+  }
+  return {
+    ...nextPosition,
+    lat:
+      previousPosition.lat +
+      ((nextPosition.lat - previousPosition.lat) * POSITION_SMOOTHING_ALPHA),
+    lon:
+      previousPosition.lon +
+      ((nextPosition.lon - previousPosition.lon) * POSITION_SMOOTHING_ALPHA),
+  };
 }
 
 function exportEventsCsv(events: FleetEvent[]): void {
@@ -291,14 +310,14 @@ export default function App() {
           if (deviceId && Number.isFinite(lat) && Number.isFinite(lon)) {
             setVehiclePositions((previous) => ({
               ...previous,
-              [deviceId]: {
+              [deviceId]: smoothVehiclePosition(previous[deviceId], {
                 device_id: deviceId,
                 lat,
                 lon,
                 speed_kph: Number.isFinite(speedKph) ? speedKph : 0,
                 heading: Number.isFinite(heading) ? heading : 0,
                 timestamp,
-              },
+              }),
             }));
             appendTrackPoint({
               deviceId,
@@ -326,14 +345,14 @@ export default function App() {
               if (!deviceId || !Number.isFinite(lat) || !Number.isFinite(lon)) {
                 continue;
               }
-              next[deviceId] = {
+              next[deviceId] = smoothVehiclePosition(next[deviceId], {
                 device_id: deviceId,
                 lat,
                 lon,
                 speed_kph: Number.isFinite(speedKph) ? speedKph : 0,
                 heading: Number.isFinite(heading) ? heading : 0,
                 timestamp,
-              };
+              });
               appendTrackPoint({
                 deviceId,
                 lat,
