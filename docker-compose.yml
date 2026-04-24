@@ -1,10 +1,12 @@
 services:
   db:
     image: postgres:16-alpine
+    env_file:
+      - .env
     environment:
-      POSTGRES_DB: fleet
-      POSTGRES_USER: fleet
-      POSTGRES_PASSWORD: fleet
+      POSTGRES_DB: ${POSTGRES_DB:-fleet}
+      POSTGRES_USER: ${POSTGRES_USER:-fleet}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fleet}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -28,16 +30,20 @@ services:
     volumes:
       - ./backend:/app
       - pip_cache:/root/.cache/pip
+    env_file:
+      - .env
     environment:
       DJANGO_SETTINGS_MODULE: config.settings
-      POSTGRES_DB: fleet
-      POSTGRES_USER: fleet
-      POSTGRES_PASSWORD: fleet
-      POSTGRES_HOST: db
-      POSTGRES_PORT: 5432
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
-      WEBHOOK_URL: https://webhook.site/replace-me
+      SECRET_KEY: ${SECRET_KEY:-dev-secret-key}
+      DEBUG: ${DEBUG:-1}
+      POSTGRES_DB: ${POSTGRES_DB:-fleet}
+      POSTGRES_USER: ${POSTGRES_USER:-fleet}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fleet}
+      POSTGRES_HOST: ${POSTGRES_HOST:-db}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      REDIS_HOST: ${REDIS_HOST:-redis}
+      REDIS_PORT: ${REDIS_PORT:-6379}
+      WEBHOOK_URL: ${WEBHOOK_URL:-}
     ports:
       - "8000:8000"
     depends_on:
@@ -53,16 +59,20 @@ services:
     volumes:
       - ./backend:/app
       - pip_cache:/root/.cache/pip
+    env_file:
+      - .env
     environment:
       DJANGO_SETTINGS_MODULE: config.settings
-      POSTGRES_DB: fleet
-      POSTGRES_USER: fleet
-      POSTGRES_PASSWORD: fleet
-      POSTGRES_HOST: db
-      POSTGRES_PORT: 5432
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
-      WEBHOOK_URL: https://webhook.site/replace-me
+      SECRET_KEY: ${SECRET_KEY:-dev-secret-key}
+      DEBUG: ${DEBUG:-1}
+      POSTGRES_DB: ${POSTGRES_DB:-fleet}
+      POSTGRES_USER: ${POSTGRES_USER:-fleet}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fleet}
+      POSTGRES_HOST: ${POSTGRES_HOST:-db}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      REDIS_HOST: ${REDIS_HOST:-redis}
+      REDIS_PORT: ${REDIS_PORT:-6379}
+      WEBHOOK_URL: ${WEBHOOK_URL:-}
     depends_on:
       db:
         condition: service_healthy
@@ -76,16 +86,20 @@ services:
     volumes:
       - ./backend:/app
       - pip_cache:/root/.cache/pip
+    env_file:
+      - .env
     environment:
       DJANGO_SETTINGS_MODULE: config.settings
-      POSTGRES_DB: fleet
-      POSTGRES_USER: fleet
-      POSTGRES_PASSWORD: fleet
-      POSTGRES_HOST: db
-      POSTGRES_PORT: 5432
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
-      WEBHOOK_URL: https://webhook.site/replace-me
+      SECRET_KEY: ${SECRET_KEY:-dev-secret-key}
+      DEBUG: ${DEBUG:-1}
+      POSTGRES_DB: ${POSTGRES_DB:-fleet}
+      POSTGRES_USER: ${POSTGRES_USER:-fleet}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fleet}
+      POSTGRES_HOST: ${POSTGRES_HOST:-db}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      REDIS_HOST: ${REDIS_HOST:-redis}
+      REDIS_PORT: ${REDIS_PORT:-6379}
+      WEBHOOK_URL: ${WEBHOOK_URL:-}
     depends_on:
       db:
         condition: service_healthy
@@ -95,15 +109,18 @@ services:
   frontend:
     build:
       context: ./frontend
-    command: sh -c "npm install && npm run dev -- --host 0.0.0.0 --port 5173"
+    command: sh -c "npm install --include=optional --no-audit --no-fund && npm run dev -- --host 0.0.0.0 --port 5173"
     ports:
       - "5173:5173"
     volumes:
       - ./frontend:/app
+      - /app/node_modules
       - npm_cache:/root/.npm
+    env_file:
+      - .env
     environment:
-      VITE_API_BASE_URL: http://localhost:8000/api
-      VITE_WS_BASE_URL: ws://localhost:8000/ws/fleet/live
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000/api}
+      VITE_WS_BASE_URL: ${VITE_WS_BASE_URL:-ws://localhost:8000/ws/fleet/live}
     depends_on:
       - backend
       - celery-worker

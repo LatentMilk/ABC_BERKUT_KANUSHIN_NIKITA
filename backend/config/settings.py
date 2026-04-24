@@ -16,6 +16,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "rest_framework",
+    "drf_spectacular",
     "channels",
     "corsheaders",
     "apps.fleet",
@@ -75,9 +76,16 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REST_FRAMEWORK = {
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_RENDERER_CLASSES": [
         "rest_framework.renderers.JSONRenderer",
     ]
+}
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Fleet Monitoring API",
+    "DESCRIPTION": "API for realtime fleet monitoring project",
+    "VERSION": "1.0.0",
 }
 
 REDIS_HOST = os.getenv("REDIS_HOST", "localhost")
@@ -105,4 +113,4 @@ CELERY_BEAT_SCHEDULE = {
     }
 }
 
-WEBHOOK_URL = os.getenv("WEBHOOK_URL", "https://webhook.site/replace-me")
+WEBHOOK_URL = os.getenv("WEBHOOK_URL", "")

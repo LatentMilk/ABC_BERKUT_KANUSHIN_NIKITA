@@ -106,6 +106,12 @@ latency и двусторонний канал.
 
 ## Быстрый запуск
 
+Перед запуском создайте `.env` из шаблона:
+
+```bash
+cp .env.example .env
+```
+
 ### Вариант 1 (PowerShell helper)
 
 ```powershell
@@ -182,6 +188,8 @@ Windows PowerShell:
 - Frontend: `http://localhost:5173`
 - Backend API: `http://localhost:8000/api`
 - WS: `ws://localhost:8000/ws/fleet/live`
+- Swagger UI: `http://localhost:8000/api/docs/`
+- OpenAPI schema: `http://localhost:8000/api/schema/`
 
 ## API (основные endpoints)
 

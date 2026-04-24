@@ -5,6 +5,11 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+if ((-not (Test-Path -LiteralPath ".env")) -and (Test-Path -LiteralPath ".env.example")) {
+    Copy-Item -Path ".env.example" -Destination ".env"
+    Write-Host "Created .env from .env.example"
+}
+
 if ($Detach) {
     if ($Build) {
         docker compose up --build -d

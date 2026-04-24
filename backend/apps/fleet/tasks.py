@@ -154,6 +154,10 @@ def _next_speed(
 @shared_task(bind=True, autoretry_for=(requests.RequestException,), retry_backoff=True, max_retries=5)
 def post_critical_webhook(self, event_id: int) -> None:
     """Отправляет критичный инцидент во внешний webhook с retry."""
+    webhook_url = str(getattr(settings, "WEBHOOK_URL", "")).strip()
+    if not webhook_url or "replace-me" in webhook_url:
+        logger.info("Skipping critical webhook: WEBHOOK_URL is not configured")
+        return
     event = (
         FleetEvent.objects.select_related("vehicle", "incident")
         .filter(id=event_id)
@@ -173,7 +177,7 @@ def post_critical_webhook(self, event_id: int) -> None:
         "incident_count": event.incident.count if event.incident else 1,
     }
     logger.info("Sending critical webhook for event_id=%s", event.id)
-    response = requests.post(settings.WEBHOOK_URL, json=payload, timeout=10)
+    response = requests.post(webhook_url, json=payload, timeout=10)
     response.raise_for_status()
     logger.info("Critical webhook delivered event_id=%s", event.id)
 

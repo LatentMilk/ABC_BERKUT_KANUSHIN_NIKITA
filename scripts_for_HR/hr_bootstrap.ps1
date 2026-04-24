@@ -16,6 +16,11 @@ if (-not (Test-Path -LiteralPath $TargetDir)) {
 
 Push-Location $TargetDir
 try {
+    if ((-not (Test-Path -LiteralPath ".env")) -and (Test-Path -LiteralPath ".env.example")) {
+        Copy-Item -Path ".env.example" -Destination ".env"
+        Write-Host "Created .env from .env.example"
+    }
+
     $runScript = Join-Path (Get-Location) "run.ps1"
     if (-not (Test-Path -LiteralPath $runScript)) {
         throw "run.ps1 not found in $TargetDir"
